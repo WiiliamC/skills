@@ -28,6 +28,8 @@ env WORKTREE_HOST_PROCESS_CHECK=1 bash /path/to/skill/scripts/remove_worktree.sh
 
 `--check` 不删除内容；有未处理 ignored 文件时列出文件并非零退出。`--artifacts-reviewed` 表示调用者已保存或批准丢弃当前列出的 ignored 文件，不批准未提交代码或其他检查失败。默认脚本不省略缓存，也不特判模型资源。
 
+同用户进程的 `/proc` 信息受限时，可在宿主机终端执行 `sudo -v`，然后以原普通用户身份给检查和清理命令加上 `--sudo-proc-check`。脚本仅在普通读取遇到权限错误时，使用非交互 sudo 读取该 PID 的命令行、工作目录、文件描述符链接及内存映射；Git 与目录删除始终由调用用户执行。提权读取失败或进程占用时仍停止清理。
+
 含已初始化子模块的任务 worktree 拒绝默认自动清理，需使用能检查子模块产物的项目流程；不以 `--artifacts-reviewed` 绕过。检查使用真实 Git filters，LFS 错误时修复权限或环境，不禁用过滤器来证明可删除。任何不可靠的同用户进程信息都阻止删除；不自动终止进程。检查当前工作目录、命令行路径及打开的文件/映射，不能代替主代理停止并发工作。删除前复查目标和分支 commit；遇到新的 ignored 文件要求重新检查。只在检查通过且 ignored 内容已审阅时使用 Git 的 force 移除文件树；任务分支以预期 commit 为条件删除，不能删除并发更新后的分支。
 
 ## 验证默认实现
