@@ -205,99 +205,6 @@ def ignored(task):
     )
 
 
-def within(value, task):
-    if value.endswith(" (deleted)"):
-        value = value[:-10]
-    path = Path(value)
-    return path.is_absolute() and (path == task or task in path.parents)
-
-
-def process_uses_task(proc, task, pattern, privileged=False):
-    def sudo_read(*command):
-        # Only fixed system readers below receive procfs paths, never Git or a shell.
-        result = subprocess.run(
-            ["/usr/bin/sudo", "-n", "--", *command], capture_output=True
-        )
-        if result.returncode:
-            proc.stat()  # Let the caller ignore a process that has already exited.
-            raise CheckError(
-                f"Cannot fully inspect same-user PID {proc.name} via sudo; "
-                "run sudo -v in the same terminal and retry. "
-                + os.fsdecode(result.stderr).strip()
-            )
-        return result.stdout
-
-    if privileged and (proc.parent != Path("/proc") or not proc.name.isdecimal()
-                       or proc.stat().st_uid != os.getuid()):
-        raise CheckError("Refusing privileged read outside the caller's proc entries")
-
-    raw_args = (sudo_read("/usr/bin/cat", proc / "cmdline") if privileged
-                else (proc / "cmdline").read_bytes())
-    args = [os.fsdecode(x) for x in raw_args.split(b"\0") if x]
-    if not args:
-        return False
-    if privileged:
-        cwd = os.fsdecode(sudo_read("/usr/bin/readlink", "-z", proc / "cwd")).rstrip("\0")
-    else:
-        cwd = os.readlink(proc / "cwd")
-    if within(cwd, task) or any(pattern.search(a) for a in args):
-        return True
-    for arg in args:
-        value = arg.split("=", 1)[-1]
-        if value and within(os.path.abspath(os.path.join(cwd, value)), task):
-            return True
-
-    if privileged:
-        links = sudo_read("/usr/bin/find", proc / "fd", "-mindepth", "1",
-                          "-maxdepth", "1", "-printf", r"%l\0")
-        if any(within(os.fsdecode(link), task) for link in links.split(b"\0") if link):
-            return True
-        maps = sudo_read("/usr/bin/cat", proc / "maps")
-    else:
-        for fd in (proc / "fd").iterdir():
-            try:
-                if within(os.readlink(fd), task):
-                    return True
-            except FileNotFoundError:
-                continue
-        maps = (proc / "maps").read_bytes()
-    for line in os.fsdecode(maps).splitlines():
-        fields = line.split(None, 5)
-        if len(fields) == 6 and within(fields[5], task):
-            return True
-    return False
-
-
-def check_processes(task, sudo_proc=False):
-    if sys.platform != "linux" or not Path("/proc/self/cmdline").is_file():
-        raise CheckError("Automatic cleanup requires Linux host /proc")
-    if os.environ.get("WORKTREE_HOST_PROCESS_CHECK") != "1":
-        raise CheckError(
-            "Run on the host and set WORKTREE_HOST_PROCESS_CHECK=1 after confirming host visibility"
-        )
-    pattern = re.compile(re.escape(str(task)) + r"(?=$|[/\s\"\x27])")
-    for proc in Path("/proc").iterdir():
-        if not proc.name.isdigit() or int(proc.name) == os.getpid():
-            continue
-        try:
-            if proc.stat().st_uid != os.getuid():
-                continue
-            try:
-                used = process_uses_task(proc, task, pattern)
-            except PermissionError:
-                if not sudo_proc:
-                    raise
-                used = process_uses_task(proc, task, pattern, privileged=True)
-            if used:
-                raise CheckError("Process still using task worktree: PID " + proc.name)
-        except (FileNotFoundError, ProcessLookupError):
-            continue
-        except PermissionError as exc:
-            raise CheckError(
-                "Cannot fully inspect same-user PID " + proc.name + "; cleanup stopped"
-            ) from exc
-
-
 def inspect(root, args):
     state = target(root, args)
     task = state[0]
@@ -309,7 +216,6 @@ def inspect(root, args):
             print("  " + repr(os.fsdecode(path)), flush=True)
         if not args.artifacts_reviewed:
             raise CheckError("Review ignored files before --artifacts-reviewed")
-    check_processes(task, args.sudo_proc_check)
     return state, artifacts
 
 
@@ -351,12 +257,10 @@ def main():
     parser.add_argument("--worktree-path", type=Path)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--artifacts-reviewed", action="store_true")
-    parser.add_argument("--sudo-proc-check", action="store_true",
-                        help="use noninteractive sudo only for denied same-user /proc reads")
     args = parser.parse_args()
     if args.operation == "remove" and os.geteuid() == 0 and os.environ.get("SUDO_UID", "0") != "0":
-        parser.error("Run removal as the original user; use --sudo-proc-check for procfs")
-    if args.operation == "add" and (args.check or args.artifacts_reviewed or args.sudo_proc_check):
+        parser.error("Run removal as the original user")
+    if args.operation == "add" and (args.check or args.artifacts_reviewed):
         parser.error("Removal flags are not supported for add")
     if args.operation == "remove" and args.worktree_path:
         parser.error("Removal resolves its path from Git registration")

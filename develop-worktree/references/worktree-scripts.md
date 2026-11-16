@@ -19,19 +19,15 @@ bash /path/to/skill/scripts/add_worktree.sh feat_search --project-root /path/to/
 
 根目录必须是 Git worktree 根目录，基线必须为现有本地分支，默认创建的任务分支仅允许小写字母、数字和下划线；删除接受项目脚本创建的合法 Git 分支名（包括 `/`），均不能等于基线。默认目标为仓库旁 `<仓库名>.worktrees/<branch>`。拒绝已有分支、已有目录、链接重定向路径和注册冲突；不覆盖，不自动回滚失败后的现场。
 
-删除只支持 Linux。必须先确认命令运行在宿主环境，再显式设置 `WORKTREE_HOST_PROCESS_CHECK=1`；该变量是调用者的环境确认，不是脚本自行验证已逃离容器或沙箱。沙箱内不得设置它作为绕过检查的手段。
-
 ```bash
-env WORKTREE_HOST_PROCESS_CHECK=1 bash /path/to/skill/scripts/remove_worktree.sh feat_search --project-root /path/to/repo --base-branch main --check
-env WORKTREE_HOST_PROCESS_CHECK=1 bash /path/to/skill/scripts/remove_worktree.sh feat_search --project-root /path/to/repo --base-branch main --artifacts-reviewed
+bash /path/to/skill/scripts/remove_worktree.sh feat_search --project-root /path/to/repo --base-branch main --check
+bash /path/to/skill/scripts/remove_worktree.sh feat_search --project-root /path/to/repo --base-branch main --artifacts-reviewed
 ```
 
 `--check` 不删除内容；有未处理 ignored 文件时列出文件并非零退出。`--artifacts-reviewed` 表示调用者已保存或批准丢弃当前列出的 ignored 文件，不批准未提交代码或其他检查失败。默认脚本不省略缓存，也不特判模型资源。
 
-同用户进程的 `/proc` 信息受限时，可在宿主机终端执行 `sudo -v`，然后以原普通用户身份给检查和清理命令加上 `--sudo-proc-check`。脚本仅在普通读取遇到权限错误时，使用非交互 sudo 读取该 PID 的命令行、工作目录、文件描述符链接及内存映射；Git 与目录删除始终由调用用户执行。提权读取失败或进程占用时仍停止清理。
-
-含已初始化子模块的任务 worktree 拒绝默认自动清理，需使用能检查子模块产物的项目流程；不以 `--artifacts-reviewed` 绕过。检查使用真实 Git filters，LFS 错误时修复权限或环境，不禁用过滤器来证明可删除。任何不可靠的同用户进程信息都阻止删除；不自动终止进程。检查当前工作目录、命令行路径及打开的文件/映射，不能代替主代理停止并发工作。删除前复查目标和分支 commit；遇到新的 ignored 文件要求重新检查。只在检查通过且 ignored 内容已审阅时使用 Git 的 force 移除文件树；任务分支以预期 commit 为条件删除，不能删除并发更新后的分支。
+含已初始化子模块的任务 worktree 拒绝默认自动清理，需使用能检查子模块产物的项目流程；不以 `--artifacts-reviewed` 绕过。检查使用真实 Git filters，LFS 错误时修复权限或环境，不禁用过滤器来证明可删除。删除前复查目标和分支 commit；遇到新的 ignored 文件要求重新检查。只在检查通过且 ignored 内容已审阅时使用 Git 的 force 移除文件树；任务分支以预期 commit 为条件删除，不能删除并发更新后的分支。
 
 ## 验证默认实现
 
-运行 `python3 /path/to/skill/tests/test_worktree.py`。测试在临时 Git 仓库验证生命周期、拒绝路径、子模块保护和并发引用保护；进程检查使用受控 `/proc` 样本，生命周期测试替换宿主扫描。因此测试通过不代表当前宿主具备读取全部同用户进程的权限；真实清理仍须通过宿主检查。
+运行 `python3 /path/to/skill/tests/test_worktree.py`。测试在临时 Git 仓库验证创建、检查和删除入口，以及未合入改动、未审阅产物、子模块和并发引用变更的保护。

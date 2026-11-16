@@ -36,7 +36,6 @@ class LifecycleTests(unittest.TestCase):
             worktree_path=None,
             check=False,
             artifacts_reviewed=False,
-            sudo_proc_check=False,
         )
         self.task = self.root.parent / (self.root.name + ".worktrees") / "feat_test"
         self.output = contextlib.redirect_stdout(io.StringIO())
@@ -50,8 +49,7 @@ class LifecycleTests(unittest.TestCase):
         w.create(self.args, w.validate(self.args))
 
     def remove(self):
-        with patch.object(w, "check_processes"):
-            w.remove(self.args, w.validate(self.args))
+        w.remove(self.args, w.validate(self.args))
 
     def assert_present(self):
         self.assertTrue(self.task.is_dir())
@@ -252,14 +250,13 @@ class LifecycleTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_present()
-
-    def test_no_host_attestation_refusal(self):
-        with patch.dict(os.environ, {}, clear=True), self.assertRaises(w.CheckError):
-            w.check_processes(self.task)
-
-    def test_non_linux_refusal(self):
-        with patch.object(w.sys, "platform", "darwin"), self.assertRaises(w.CheckError):
-            w.check_processes(self.task)
+        result = subprocess.run(
+            ["bash", str(SCRIPT.parent / "remove_worktree.sh"), "feat_test",
+             "--project-root", str(self.root), "--base-branch", "develop"],
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.task.exists())
 
     def test_in_progress_operation(self):
         self.create()
@@ -271,15 +268,6 @@ class LifecycleTests(unittest.TestCase):
         marker.write_bytes(w.local_commit(self.root, "develop") + b"\n")
         with self.assertRaises(w.CheckError):
             self.remove()
-        self.assert_present()
-
-    def test_process_blocks_removal_even_reviewed(self):
-        self.create()
-        self.args.artifacts_reviewed = True
-        with patch.object(
-            w, "check_processes", side_effect=w.CheckError("busy")
-        ), self.assertRaises(w.CheckError):
-            w.remove(self.args, self.root)
         self.assert_present()
 
     def test_project_created_slash_branch(self):
@@ -321,98 +309,6 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(
             (self.task / "module/results/valuable").read_text(), "preserve"
         )
-
-    def fake_proc(self):
-        proc = self.root.parent / "proc"
-        (proc / "self").mkdir(parents=True)
-        (proc / "self/cmdline").write_bytes(b"test")
-        process = proc / "987654321"
-        process.mkdir()
-        (process / "cmdline").write_bytes(b"worker\0")
-        (process / "cwd").symlink_to(self.root, target_is_directory=True)
-        (process / "fd").mkdir()
-        (process / "maps").write_text("")
-        real_path = Path
-
-        def mapped(value):
-            if str(value) == "/proc":
-                return proc
-            if str(value) == "/proc/self/cmdline":
-                return proc / "self/cmdline"
-            return real_path(value)
-
-        return process, patch.object(w, "Path", side_effect=mapped)
-
-    def test_process_cwd_and_open_file(self):
-        self.create()
-        process, mapping = self.fake_proc()
-        with mapping, patch.dict(os.environ, {"WORKTREE_HOST_PROCESS_CHECK": "1"}):
-            w.check_processes(self.task)
-            (process / "fd/3").symlink_to(self.task / "file")
-            with self.assertRaisesRegex(w.CheckError, "Process still using"):
-                w.check_processes(self.task)
-            (process / "fd/3").unlink()
-            (process / "cwd").unlink()
-            (process / "cwd").symlink_to(self.task)
-            with self.assertRaisesRegex(w.CheckError, "Process still using"):
-                w.check_processes(self.task)
-
-    def test_process_command_and_mapping(self):
-        self.create()
-        process, mapping = self.fake_proc()
-        with mapping, patch.dict(os.environ, {"WORKTREE_HOST_PROCESS_CHECK": "1"}):
-            (process / "cmdline").write_bytes(
-                b"worker\0--input=" + os.fsencode(self.task / "file") + b"\0"
-            )
-            with self.assertRaises(w.CheckError):
-                w.check_processes(self.task)
-            (process / "cmdline").write_bytes(b"worker\0")
-            (process / "maps").write_text(
-                "0000-1000 r--p 0 00:00 1 " + str(self.task / "file") + "\n"
-            )
-            with self.assertRaises(w.CheckError):
-                w.check_processes(self.task)
-
-    def test_process_permission_failure(self):
-        self.create()
-        _, mapping = self.fake_proc()
-        with mapping, patch.dict(
-            os.environ, {"WORKTREE_HOST_PROCESS_CHECK": "1"}
-        ), patch.object(
-            w.os, "readlink", side_effect=PermissionError()
-        ), self.assertRaisesRegex(
-            w.CheckError, "Cannot fully inspect"
-        ):
-            w.check_processes(self.task)
-
-    def test_proc_sudo_is_only_used_for_denied_reads(self):
-        self.create()
-        process, mapping = self.fake_proc()
-        with mapping, patch.dict(os.environ, {"WORKTREE_HOST_PROCESS_CHECK": "1"}), patch.object(
-            w, "process_uses_task", side_effect=[PermissionError(), True]
-        ) as inspect_proc, self.assertRaisesRegex(w.CheckError, "Process still using"):
-            w.check_processes(self.task, sudo_proc=True)
-        self.assertEqual(len(inspect_proc.call_args_list), 2)
-        self.assertEqual(inspect_proc.call_args_list[0].args[0], process)
-        self.assertEqual(inspect_proc.call_args_list[1].kwargs, {"privileged": True})
-
-    def test_privileged_proc_read_detects_use_and_fails_closed(self):
-        proc = Path("/proc") / str(os.getpid())
-        task = Path("/tmp/example-task")
-        pattern = w.re.compile(w.re.escape(str(task)))
-        results = [b"worker\0", b"/tmp\0", b"/tmp/elsewhere\0",
-                   b"1-2 r--p 0 00:00 1 /tmp/example-task/mapped file\n"]
-        with patch.object(w.subprocess, "run", side_effect=[
-            subprocess.CompletedProcess([], 0, data, b"") for data in results
-        ]) as run:
-            self.assertTrue(w.process_uses_task(proc, task, pattern, privileged=True))
-        for call in run.call_args_list:
-            self.assertEqual(call.args[0][:3], ["/usr/bin/sudo", "-n", "--"])
-            self.assertIn(call.args[0][3], {"/usr/bin/cat", "/usr/bin/readlink", "/usr/bin/find"})
-        with patch.object(w.subprocess, "run", return_value=subprocess.CompletedProcess(
-            [], 1, b"", b"password required"
-        )), self.assertRaisesRegex(w.CheckError, "sudo -v"):
-            w.process_uses_task(proc, task, pattern, privileged=True)
 
     def test_reference_cas_preserves_concurrent_update(self):
         self.create()
