@@ -37,7 +37,7 @@ class LifecycleTests(unittest.TestCase):
             check=False,
             artifacts_reviewed=False,
         )
-        self.task = self.root.parent / (self.root.name + ".worktrees") / "feat_test"
+        self.task = self.root / ".worktree" / "feat_test"
         self.output = contextlib.redirect_stdout(io.StringIO())
         self.output.__enter__()
         self.addCleanup(self.output.__exit__, None, None, None)
@@ -174,6 +174,13 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaises(w.CheckError):
             self.create()
         self.assertFalse((link / "task").exists())
+
+    def test_other_in_repository_paths_refused(self):
+        for path in (self.root, self.root / "nested", self.task / "nested"):
+            with self.subTest(path=path):
+                self.args.worktree_path = path
+                with self.assertRaisesRegex(w.CheckError, "direct children of .worktree"):
+                    self.create()
 
     def test_invalid_branch_and_root(self):
         self.args.branch = "../escape"

@@ -17,7 +17,7 @@ bash /path/to/skill/scripts/add_worktree.sh feat_search --project-root /path/to/
 bash /path/to/skill/scripts/add_worktree.sh feat_search --project-root /path/to/repo --base-branch main --worktree-path /path/to/task
 ```
 
-根目录必须是 Git worktree 根目录，基线必须为现有本地分支，默认创建的任务分支仅允许小写字母、数字和下划线；删除接受项目脚本创建的合法 Git 分支名（包括 `/`），均不能等于基线。默认目标为仓库旁 `<仓库名>.worktrees/<branch>`。拒绝已有分支、已有目录、链接重定向路径和注册冲突；不覆盖，不自动回滚失败后的现场。
+根目录必须是 Git worktree 根目录，基线必须为现有本地分支，默认创建的任务分支仅允许小写字母、数字和下划线；删除接受项目脚本创建的合法 Git 分支名（包括 `/`），均不能等于基线。默认目标为 `<项目根目录>/.worktree/<branch>`；`--worktree-path` 可指定仓库外路径或 `.worktree` 的直接子目录。建议在项目的忽略规则中加入 `/.worktree/`，避免误暂存；脚本不修改忽略规则。拒绝已有分支、已有目录、链接重定向路径和注册冲突；不覆盖，不自动回滚失败后的现场。
 
 ```bash
 bash /path/to/skill/scripts/remove_worktree.sh feat_search --project-root /path/to/repo --base-branch main --check
