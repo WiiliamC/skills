@@ -26,6 +26,14 @@ Do not review correctness or separately run tests, lint, type checks, builds, fo
 
 If there are no candidate changes, report nothing to commit. An unresolved merge/rebase/cherry-pick, conflicted index, or unexpected concurrent Git operation requires resolving the situation before using this quick workflow; do not abort, reset, or complete it implicitly.
 
+## Large files and Git LFS
+
+Before staging, inspect the byte sizes of added or modified files in the selected candidate. Unless the user or repository specifies a different policy, store files **at least 1 MiB (1,048,576 bytes)** in Git LFS by default, including both binary and text files. Measure actual content, not the size of an existing LFS pointer; preserve existing LFS tracking for smaller files. Deleted files require no new LFS setup.
+
+Configure missing repository-local LFS support with `git lfs install --local`, preserving existing hooks. Add narrowly scoped `.gitattributes` rules for qualifying paths and include those rules in the same commit; do not automatically track every file of the same extension or convert unrelated files. This LFS metadata change is allowed preparation, not a source-code edit. Stage the selected files through the LFS filter and confirm the index contains LFS pointers with corresponding local objects before committing.
+
+Respect explicit scope restrictions: if a staged-only request or excluded `.gitattributes` prevents the required conversion, report the conflict instead of silently changing the candidate. If Git LFS is unavailable, hook setup conflicts, or filtering fails, report the blocker rather than committing large ordinary Git blobs. Do not rewrite historical commits, migrate unrelated history, or push/upload as part of this workflow. Report which files were newly placed in LFS and their total content size.
+
 ## Stage and commit
 
 Generate a concise message using the linked prompt and the complete selected candidate, excluding unrelated changes from the message. Existing commit rules override recent subject style. Prepare only the authorized candidate, then inspect the actual commit diff and selected new-file contents to confirm they match what was read and authorized. Compare actual content, not only filenames or status flags; no custom fingerprint or persistent snapshot protocol is required. If contents changed, inspect the new candidate and update the message before proceeding.
