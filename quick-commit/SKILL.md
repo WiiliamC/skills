@@ -32,7 +32,7 @@ Before staging, inspect the byte sizes of added or modified files in the selecte
 
 Configure missing repository-local LFS support with `git lfs install --local`, preserving existing hooks. Add narrowly scoped `.gitattributes` rules for qualifying paths and include those rules in the same commit; do not automatically track every file of the same extension or convert unrelated files. This LFS metadata change is allowed preparation, not a source-code edit. Stage the selected files through the LFS filter and confirm the index contains LFS pointers with corresponding local objects before committing.
 
-Respect explicit scope restrictions: if a staged-only request or excluded `.gitattributes` prevents the required conversion, report the conflict instead of silently changing the candidate. If Git LFS is unavailable, hook setup conflicts, or filtering fails, report the blocker rather than committing large ordinary Git blobs. Do not rewrite historical commits, migrate unrelated history, or push/upload as part of this workflow. Report which files were newly placed in LFS and their total content size.
+Respect explicit scope restrictions: if a staged-only request or excluded `.gitattributes` prevents the required conversion, report the conflict instead of silently changing the candidate. If Git LFS is unavailable, hook setup conflicts, or filtering fails, report the blocker rather than committing large ordinary Git blobs. Do not rewrite historical commits, migrate unrelated history, or push/upload unless the user explicitly requests a push. Report which files were newly placed in LFS and their total content size.
 
 ## Stage and commit
 
@@ -50,7 +50,13 @@ When called after review-and-commit, any content change beyond the reviewed cand
 
 Run Git through the environment's normal execution-permission mechanism. Skill invocation authorizes the action but does not bypass sandbox approval; do not unconditionally require escalation in environments where Git writes are already permitted. Use a structured message argument or a temporary message file for multiline text, avoiding shell interpolation of diff-derived text.
 
-Execute the commit with normal hooks and signing. Do not use `--no-verify`, disable signing, amend, push, or automatically add hook-generated changes for retry. On failure inspect HEAD, index, and worktree before deciding what happened. Preserve the resulting state and report the failed step; do not claim the original index was restored. If a commit was created, report it rather than blindly retrying. If hooks changed content, inspect it before another attempt; a review-and-commit caller must re-review affected content.
+Execute the commit with normal hooks and signing. Do not use `--no-verify`, disable signing, amend, push without an explicit user request, or automatically add hook-generated changes for retry. On failure inspect HEAD, index, and worktree before deciding what happened. Preserve the resulting state and report the failed step; do not claim the original index was restored. If a commit was created, report it rather than blindly retrying. If hooks changed content, inspect it before another attempt; a review-and-commit caller must re-review affected content.
+
+## Explicitly requested push and proxy troubleshooting
+
+When the user also requests a push, push after verifying the commit. If pushing fails or stalls, check proxy configuration first: inspect existing proxy environment variables, Git proxy settings, and the remote transport without exposing credentials. SSH does not automatically use HTTP_PROXY, HTTPS_PROXY, or ALL_PROXY; when an existing proxy is available, route SSH through a compatible ProxyCommand for this invocation. For HTTPS remotes and LFS transfers, check their applicable proxy configuration as well.
+
+Reuse the actual configured proxy endpoint rather than assuming a host or port. Prefer command-scoped settings over persistent Git or SSH configuration changes. Use bounded connection timeouts and retry after addressing the proxy issue; do not repeatedly retry an unchanged failing connection. If the proxy path works but the push still fails, investigate the reported authentication, permission, or branch error. Preserve the local commit and report any remaining blocker; never force-push to resolve a connectivity problem.
 
 ## Report
 
