@@ -91,10 +91,9 @@ def create(args, root):
         raise CheckError(
             "Default creation uses lowercase letters, digits and underscores"
         )
-    worktree_dir = root / ".worktree"
-    path = canonical_new_path(args.worktree_path or worktree_dir / args.branch)
-    if path == root or (root in path.parents and path.parent != worktree_dir):
-        raise CheckError("In-repository worktrees must be direct children of .worktree")
+    path = canonical_new_path(args.worktree_path or root / ".worktree" / args.branch)
+    if ".git" in path.parts:
+        raise CheckError("Refusing worktree inside .git")
     refs = git(
         root, "for-each-ref", "--format=%(refname)", "refs/heads/" + args.branch
     ).splitlines()

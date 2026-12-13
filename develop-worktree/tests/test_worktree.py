@@ -175,11 +175,20 @@ class LifecycleTests(unittest.TestCase):
             self.create()
         self.assertFalse((link / "task").exists())
 
-    def test_other_in_repository_paths_refused(self):
-        for path in (self.root, self.root / "nested", self.task / "nested"):
+    def test_custom_in_repository_path(self):
+        self.task = self.root / "tasks" / "nested" / "feat_test"
+        self.args.worktree_path = self.task
+        self.create()
+        self.assert_present()
+        self.args.worktree_path = None
+        self.remove()
+        self.assertFalse(self.task.exists())
+
+    def test_root_and_git_metadata_refused(self):
+        for path in (self.root, self.root / ".git" / "nested"):
             with self.subTest(path=path):
                 self.args.worktree_path = path
-                with self.assertRaisesRegex(w.CheckError, "direct children of .worktree"):
+                with self.assertRaises(w.CheckError):
                     self.create()
 
     def test_invalid_branch_and_root(self):
