@@ -1,0 +1,3 @@
+interface:
+  display_name: "下载文件"
+  short_description: "比较代理和直连的实际下载速度，选择更快的方式下载文件"
