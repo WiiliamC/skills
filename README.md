@@ -6,15 +6,11 @@
 
 ## 提交技能
 
-- `quick-commit`：默认提交本次任务的改动，按用户提示和对话确定文件及代码块范围；当前 agent 阅读完整候选 diff、复用提交消息提示词并直接执行 Git 提交，不另行审查或运行测试。
-- `review-and-commit`：主 agent 编排独立 review / fix 子代理，复核缺陷和保持功能的简化建议，循环收敛后调用 quick-commit skill。默认有未提交改动时审查 changes，否则审查 branch；可用自然语言明确指定仓库、范围和基线。
+- [quick-commit](quick-commit/SKILL.md) 默认只提交本次任务的改动，保留无关改动及其暂存状态。可指定文件、功能、仅暂存或全部改动。范围不清时先集中询问。当前 agent 直接提交，不额外审查或测试。
+- [review-and-commit](review-and-commit/SKILL.md) 默认审查全部未提交改动，工作区干净时审查当前分支。可指定范围和基线。主 agent 编排独立子代理审查和修复，复核通过后按已审查范围调用 quick-commit。提交前发现内容变化需重新审查，提交后发现未审查差异需报告并补审。
 
-quick-commit 优先提交本次任务的改动，保留可识别的任务外改动，包括已暂存内容；范围有歧义时，列明候选改动并集中询问一次，明确后再暂存。明确指定文件、功能、仅暂存或全部改动时直接按指定范围执行。review-and-commit 按其已确定并审查通过的提交范围调用 quick-commit。遵守目标仓库规范，正常执行 Git hooks 和签名，不自动 amend 或 push。提交失败时核对实际 Git 状态，不盲目重试。
+两者默认使用简洁的英文提交信息。除非用户或仓库另有规定，新增或修改的文件达到 1 MiB 时使用 Git LFS。正常执行 Git hooks 和签名，未经明确要求不 amend 或 push。
 
 ## 实现与权限
 
-review-and-commit 需要可用的独立子代理，以及可读取的 review-changes、simplify-changes 和 quick-commit。审查标准复用已有参考资料，主 agent 复核建议后才交给修复代理。quick-commit 由当前 agent 完成，不依赖提交消息模型或额外 Codex CLI 会话。
-
-旧的审查循环、提交脚本、自定义工作区指纹、CLI 参数和日志恢复入口已删除。无需为这些脚本新增免审批规则；已有按旧脚本路径匹配的规则不再用于新流程，可由使用者自行清理。不将旧脚本权限扩大为所有 Bash 或 Git 命令，实际 Git 写入按当前环境权限机制执行。
-
-审查与提交之间检查实际内容变化；会修改文件的 hook 应在进入审查前完成，后续内容变化需重新核实相关审查结论。相同的 git status 不代表内容未变。
+review-and-commit 需要独立子代理和可读取的 review-changes、simplify-changes、quick-commit。quick-commit 由当前 agent 直接执行 Git，无需额外的 Codex CLI 会话。Git 写入遵循当前环境的权限设置。
