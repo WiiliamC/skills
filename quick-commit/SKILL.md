@@ -1,6 +1,6 @@
 ---
 name: quick-commit
-description: Quickly commit current-task changes, falling back to all changes when the task scope cannot be determined, then derive a concise message and commit directly. Use for quick commit, 快速提交, 直接提交当前改动, or an explicit commit request without additional review, tests, lint, or builds.
+description: Commit a clear task scope directly on request. Ask once if unrelated changes make the scope ambiguous.
 ---
 
 # Quick Commit
@@ -9,14 +9,14 @@ The current agent reads the candidate, writes the message, stages, and commits d
 
 ## Determine the commit scope
 
-Invocation authorizes committing the requested scope without another conversational confirmation. **Prefer changes from the current task; if that scope cannot be determined, commit all changes in the target repository.** Determine scope from the user's latest request and the relevant conversation, then identify the actual files and hunks in the diff before staging.
+Use the latest request, conversation and actual diff to identify the files and hunks before staging. Commit a clear scope without asking again.
 
-- “快速提交”, “提交本次改动”, or an unqualified commit request: use the task description, edits made during the task, and actual diffs to identify this task's changes. When that scope is identifiable, preserve unrelated changes even when already staged or in the same file. When it cannot be determined, include all tracked changes and non-ignored new files, including pre-existing changes, without asking for scope confirmation.
+- For “快速提交”, “提交本次改动” or an unqualified request, select the current task. Preserve unrelated edits even in the same file or already staged. If only one coherent change matches the request, proceed. When scope is unclear, summarize the candidate groups and ask once which to include before staging. Continue only with a clear answer. Never infer permission to include everything from ambiguity.
 - Explicit files, directories, functionality, or exclusions: follow those boundaries. A topic or task restriction may require selecting individual hunks within a file. Include necessary related changes only when they belong to the requested task and do not violate explicit exclusions.
 - “只提交已暂存改动”: commit only the existing index content; do not stage additional worktree content or new files.
 - “提交全部改动”: include all tracked changes and non-ignored new files in the target repository, including pre-existing changes, subject to any explicit exclusions.
 
-An explicit scope takes precedence over the default and its all-changes fallback. When called by review-and-commit, use its explicitly reviewed submission scope without widening it. Briefly state the selected scope before committing, including when the all-changes fallback applies. If the task scope is known and this task has no remaining changes, report that even when unrelated changes exist.
+An explicit scope takes precedence over the default. When called by review-and-commit, use its explicitly reviewed submission scope without widening it. Briefly state the selected scope before committing. If the task scope is known and this task has no remaining changes, report that even when unrelated changes exist.
 
 ## Inspect and prepare
 

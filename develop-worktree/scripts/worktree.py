@@ -87,9 +87,9 @@ def canonical_new_path(path):
 
 
 def create(args, root):
-    if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", args.branch):
+    if not re.fullmatch(r"(?:codex/)?[a-z0-9][a-z0-9_-]*", args.branch):
         raise CheckError(
-            "Default creation uses lowercase letters, digits and underscores"
+            "Use an optional codex/ prefix and a lowercase slug with digits, underscores or hyphens"
         )
     path = canonical_new_path(args.worktree_path or root / ".worktree" / args.branch)
     if ".git" in path.parts:

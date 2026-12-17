@@ -89,6 +89,21 @@ class LifecycleTests(unittest.TestCase):
         with patch.object(w.subprocess, "run", return_value=help_result), patch.object(w, "git", return_value=b"worktree /tmp/a\nb\nHEAD abc\n\n"), self.assertRaisesRegex(w.CheckError, "Ambiguous"):
             w.entries(self.root)
 
+    def test_desktop_branch_and_external_path(self):
+        self.args.branch = "codex/feat-search"
+        task = self.root.parent / "feat-search" / self.root.name
+        self.args.worktree_path = task
+        self.create()
+        self.assertTrue(task.is_dir())
+        self.args.worktree_path = None
+        self.remove()
+        self.assertFalse(task.exists())
+
+    def test_reject_nested_task_name(self):
+        self.args.branch = "codex/one/two"
+        with self.assertRaises(w.CheckError):
+            self.create()
+
     def test_non_main_full_lifecycle(self):
         self.create()
         self.assertEqual(

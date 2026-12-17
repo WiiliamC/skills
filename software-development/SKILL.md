@@ -14,17 +14,7 @@ suite, development logs, commits, or publication.
 
 ## Scope and decisions
 
-- Own requirements interpretation, design, implementation, verification, and
-  maintainability of the affected area. Make routine implementation decisions
-  independently. Infer acceptance goals from usage scenarios and distinguish
-  observed facts from assumptions.
-- If an approach fails to address the underlying need, explain the evidence and
-  recommend an alternative. Ask for a decision when unresolved choices change
-  requirement semantics, public contracts, or significant costs; do not ask the
-  user to design routine implementation details.
-- Address structural problems necessary to complete the task correctly. Report
-  unrelated maintenance issues with evidence and impact without expanding the
-  assignment. A read-only request remains read-only.
+Infer acceptance criteria from the request and actual usage. Choose routine implementation details independently. Ask only about unresolved choices affecting requirements, contracts or significant costs. If one approach fails, try another within scope and finish independent work. Report unrelated issues separately and keep read-only tasks read-only.
 
 ## Repository fit and design
 

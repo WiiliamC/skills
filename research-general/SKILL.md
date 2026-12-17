@@ -1,36 +1,17 @@
 ---
 name: research-general
-description: Comprehensive, evidence-first workflow for general information gathering, background research, fact-checking, topic overviews, timelines, entity profiles, policy and social issue research, multi-source synthesis, and sourced briefing reports across non-specialist domains. Use when Codex is asked to 搜集资料、搜索并汇总、做背景调查、一般性调研、专题研究、事实核查、梳理来龙去脉、形成资料综述, investigate a topic broadly, build a sourced brief, or find as much relevant information as practical. Do not use for competitor or market landscape work covered by research-competitor, or for systematic surveys of papers, open-source projects, technical tools, benchmarks, methods, libraries, datasets, or technical ecosystems when research-tech is explicitly invoked.
+description: Research a topic or verify claims with sources. Use specialist workflows for competitor studies or explicitly requested technical surveys.
 ---
 
 # Research General
 
 Conduct broad, traceable research across heterogeneous sources, then turn the evidence into a clear synthesis. Favor recall during discovery and precision during reporting. Adapt the structure to the question instead of forcing every topic into a comparison report.
 
-## Core workflow
+## Choose the depth
 
-1. **Frame the question.** Extract the subject, decisions to support, time range, geography, audience, requested dimensions, output format, and research cutoff date. Proceed with an inclusive stated scope when ambiguity is low. Ask only when a missing choice would materially change the result.
-2. **Inspect available context.** Check user-provided files, local resources, connected sources, requested output paths, and repository instructions before browsing. Treat supplied material as evidence to verify, not automatically as ground truth.
-3. **Map the topic.** Define key concepts, boundaries, subquestions, entities, events, stakeholders, aliases, translations, disputed terms, and likely information gaps. Separate easily confused concepts before searching.
-4. **Design multiple query families.** Search the main question plus synonyms, local-language terms, official terminology, dates, organizations, people, locations, causes, effects, controversies, criticism, data, and source-specific queries. Do not rely on one broad query.
-5. **Search in passes.** First establish vocabulary and a provisional map; then locate primary and authoritative sources; then broaden across perspectives, regions, languages, and source types; then run gap, contradiction, negative-evidence, and recency checks.
-6. **Maintain an evidence ledger.** For each material claim record the claim, source, URL or local location, publisher or author, event date, publication date, geography, source type, relevant excerpt or data definition, confidence, and conflicts. Keep search notes temporary unless requested.
-7. **Follow useful leads.** Expand named entities, citations, references, linked documents, predecessor events, alternate spellings, and newly discovered subtopics. Use secondary sources for discovery, then verify important claims against the most direct available evidence.
-8. **Test coverage.** Check the topic across time, geography, stakeholders, source types, languages, supportive and critical views, and known unknowns as applicable. Continue until repeated searches mostly yield duplicates, circular citations, low-quality sources, or details outside scope.
-9. **Resolve and preserve disagreement.** Compare definitions, dates, jurisdictions, populations, methods, and incentives. Prefer the source closest to the underlying fact, but show credible conflicting accounts when they cannot be reconciled. Never silently average incompatible figures.
-10. **Synthesize around the question.** Lead with the answer, then organize evidence by themes, chronology, actors, causes, consequences, or another structure suited to the topic. Separate sourced fact, source characterization, analysis, and inference.
-11. **Cite and validate.** Put direct citations near nontrivial claims. Check that links support the exact claim, dates and units are consistent, quotes are accurate and short, requested dimensions are covered, and uncertainty is explicit.
+For a narrow fact check, verify the specific claim, date and scope in a direct source. Cross-check disputed or consequential claims independently. Stop when the question is answered and material uncertainty is clear.
 
-## Search breadth rules
-
-- Use current browsing or authoritative connected sources whenever facts may have changed or the user requests comprehensive research.
-- Begin with at least three meaningfully different query families. Vary vocabulary and source targets, not just word order.
-- Search in relevant local languages for region-specific topics. Record translated names and transliteration variants.
-- Include primary records, authoritative syntheses, credible reporting, specialist analysis, and first-person or community evidence when each adds a distinct perspective. Do not mistake diversity of URLs for diversity of evidence.
-- Search for disconfirming information with terms such as criticism, correction, audit, limitation, dispute, lawsuit, retraction, failure, or the domain-specific equivalent.
-- Trace important statistics and quotations back to their origin. Treat repeated copies of one claim as one evidence chain.
-- For “尽可能全面”, “只多不少”, or equivalent requests, bias toward recall: expand adjacent subtopics and lower-priority findings, placing them in appendices or a source inventory rather than deleting them.
-- Stop only after coverage checks and diminishing returns. State the research boundary, inaccessible sources, and important searches that produced no reliable evidence.
+For a broad survey, follow [coverage and evidence guidance](references/broad-research.md). Track important claims and counterevidence, resolve conflicting definitions and stop at diminishing returns. If a source is inaccessible, pursue alternatives and report remaining gaps.
 
 ## Source and reliability rules
 
